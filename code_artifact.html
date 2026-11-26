@@ -1,0 +1,1336 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ЗЕНИ ТАП ТАП — Морковная тапалка</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <style>
+    /* Базовые настройки шрифтов и защиты от случайного выделения при быстром тапе */
+    :root {
+      --font-display: 'Fredoka', 'Nunito', system-ui, sans-serif;
+      --font-body: 'Nunito', system-ui, sans-serif;
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      min-height: 100%;
+      font-family: var(--font-body);
+      background: radial-gradient(circle at top, #fffbeb 0%, #fef3c7 45%, #fde68a 100%);
+      color: #1e293b;
+      overflow-x: hidden;
+    }
+
+    .font-display {
+      font-family: var(--font-display);
+      letter-spacing: 0.02em;
+    }
+
+    /* Анимация парящих элементов на рабочем столе */
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px) rotate(0deg); }
+      50% { transform: translateY(-10px) rotate(3deg); }
+    }
+
+    @keyframes pulseGlow {
+      0%, 100% { transform: scale(1); filter: drop-shadow(0 12px 24px rgba(249, 115, 22, 0.35)); }
+      50% { transform: scale(1.04); filter: drop-shadow(0 18px 32px rgba(249, 115, 22, 0.5)); }
+    }
+
+    @keyframes floatUpPopup {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, 0) scale(0.8);
+      }
+      25% {
+        opacity: 1;
+        transform: translate(-50%, -26px) scale(1.12);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(-50%, -95px) scale(0.95);
+      }
+    }
+
+    @keyframes particleBurst {
+      0% {
+        opacity: 1;
+        transform: translate(-50%, -50%) scale(1) rotate(0deg);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(calc(-50% + var(--dx)), calc(-50% + var(--dy))) scale(0.2) rotate(var(--rot));
+      }
+    }
+
+    @keyframes shimmerSweep {
+      0% { transform: translateX(-140%) skewX(-18deg); }
+      100% { transform: translateX(240%) skewX(-18deg); }
+    }
+
+    .animate-float-slow {
+      animation: floatSlow 3.6s ease-in-out infinite;
+    }
+
+    .animate-pulse-glow {
+      animation: pulseGlow 2.4s ease-in-out infinite;
+    }
+
+    .tap-popup {
+      position: fixed;
+      pointer-events: none;
+      font-family: var(--font-display);
+      font-weight: 700;
+      z-index: 60;
+      animation: floatUpPopup 0.85s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      text-shadow: 0 3px 0 rgba(15, 23, 42, 0.22), 0 6px 14px rgba(0, 0, 0, 0.14);
+    }
+
+    .tap-particle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 55;
+      animation: particleBurst 0.72s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    .shimmer-bar {
+      position: relative;
+      overflow: hidden;
+    }
+
+    .shimmer-bar::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+      animation: shimmerSweep 1.6s infinite;
+    }
+
+    /* Красивый скроллбар внутри списков */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(249, 115, 22, 0.35);
+      border-radius: 9999px;
+    }
+
+    /* Компактная боковая кнопка codes, не перекрывающая центр тапа */
+    .side-codes-btn {
+      position: fixed;
+      right: 0;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 35;
+      writing-mode: vertical-rl;
+      text-orientation: mixed;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-center p-2 sm:p-4">
+
+  <!-- Боковая мини-кнопка «codes» -->
+  <button id="sideCodesBtn" type="button" aria-label="Открыть окно промокодов codes" class="side-codes-btn bg-gradient-to-b from-fuchsia-600 via-purple-600 to-orange-500 hover:from-fuchsia-500 hover:to-orange-400 active:scale-95 text-white font-display font-bold text-xs sm:text-sm tracking-wider px-2 py-3.5 rounded-l-2xl shadow-xl border-2 border-r-0 border-white/80 transition cursor-pointer flex items-center gap-1.5">
+    <span>🎟️</span>
+    <span>codes</span>
+  </button>
+
+  <!-- Модальное окно ввода промокода (включая код NEW на +10 000 тапов) -->
+  <div id="codesModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/55 backdrop-blur-xs p-4">
+    <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl border-2 border-purple-200">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <h3 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+          <span>🎟️</span> Промокоды
+        </h3>
+        <button id="closeCodesBtn" type="button" aria-label="Закрыть окно кодов" class="w-8 h-8 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-600 font-extrabold text-sm flex items-center justify-center transition">
+          ✕
+        </button>
+      </div>
+      <p class="text-xs font-semibold text-slate-500 mb-3">
+        Введи промокод и получи бонусные тапы на морковку. Попробуй код <span class="font-extrabold text-purple-600">NEW</span> (+10 000 тапов)!
+      </p>
+
+      <form id="codeForm" class="space-y-2.5">
+        <input id="promoCodeInput" type="text" maxlength="24" autocomplete="off" placeholder="Например: NEW" class="w-full px-3.5 py-2.5 rounded-2xl border-2 border-purple-200 focus:border-purple-500 focus:outline-none text-sm font-extrabold uppercase tracking-wider text-slate-800 bg-purple-50/40" />
+        <button id="applyCodeBtn" type="submit" class="w-full py-2.5 px-4 rounded-2xl bg-gradient-to-r from-purple-600 via-fuchsia-500 to-orange-500 hover:from-purple-500 hover:to-orange-400 active:scale-98 text-white font-extrabold text-sm shadow-md transition cursor-pointer">
+          Активировать код
+        </button>
+      </form>
+
+      <div id="codeStatusMessage" class="mt-3 text-xs font-extrabold rounded-2xl px-3 py-2 hidden"></div>
+
+      <div class="mt-3 pt-3 border-t border-slate-100">
+        <div class="text-[10px] font-extrabold uppercase tracking-wider text-slate-400 mb-1.5">
+          Использованные коды
+        </div>
+        <div id="redeemedCodesList" class="flex flex-wrap gap-1.5">
+          <span class="text-xs font-semibold text-slate-400">Пока коды не активированы</span>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Экран загрузки (Splash / Loading Screen) -->
+  <div id="loadingScreen" class="fixed inset-0 z-50 flex flex-col items-center justify-center px-5 text-center bg-gradient-to-br from-orange-400 via-amber-400 to-yellow-300 text-slate-900 transition-opacity duration-500">
+    <div class="w-full max-w-md bg-white/85 backdrop-blur-md rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-white/90">
+      <!-- Декоративные мини-морковки -->
+      <div class="flex justify-center gap-3 text-2xl sm:text-3xl mb-2 animate-float-slow">
+        <span>🥕</span>
+        <span>✨</span>
+        <span>🥕</span>
+      </div>
+
+      <!-- Красивый заголовок -->
+      <h1 class="font-display text-4xl sm:text-5xl font-bold tracking-tight text-transparent bg-clip-text bg-gradient-to-r from-orange-600 via-red-500 to-amber-500 drop-shadow-sm">
+        ЗЕНИ ТАП ТАП
+      </h1>
+
+      <p class="mt-2 inline-block px-4 py-1.5 rounded-full bg-orange-100 border border-orange-300 text-orange-700 font-extrabold text-sm sm:text-base shadow-inner">
+        🥕 Тапать надо морковку!
+      </p>
+
+      <!-- Центральная иконка морковки при загрузке -->
+      <div class="my-6 flex justify-center">
+        <div class="w-28 h-28 sm:w-32 sm:h-32 rounded-3xl bg-gradient-to-br from-orange-100 to-amber-200 border-4 border-orange-300 flex items-center justify-center shadow-lg animate-pulse-glow">
+          <span class="text-6xl sm:text-7xl select-none">🥕</span>
+        </div>
+      </div>
+
+      <!-- Прогресс-бар загрузки -->
+      <div class="w-full h-5 bg-orange-100 rounded-full p-1 border-2 border-orange-200 overflow-hidden shadow-inner">
+        <div id="loadingBar" class="h-full w-0 rounded-full bg-gradient-to-r from-orange-500 via-amber-500 to-lime-500 shimmer-bar transition-all duration-150"></div>
+      </div>
+
+      <div class="mt-3 flex items-center justify-between text-xs sm:text-sm font-bold text-slate-600">
+        <span id="loadingStatusText">Готовим грядку...</span>
+        <span id="loadingPercentText" class="text-orange-600 font-extrabold">0%</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Основной контейнер мобильного рабочего стола / приложения -->
+  <div id="appShell" class="w-full max-w-md min-h-[94vh] sm:min-h-[780px] bg-white/80 backdrop-blur-xl rounded-[2rem] shadow-2xl border-4 border-white flex flex-col justify-between overflow-hidden relative opacity-0 transition-opacity duration-500">
+
+    <!-- Верхняя панель состояния рабочего стола и баланс тапов (HUD) -->
+    <header class="px-4 pt-4 pb-3 bg-gradient-to-r from-orange-500 via-amber-500 to-orange-400 text-white shadow-md">
+      <div class="flex items-center justify-between gap-2 mb-3">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-9 h-9 rounded-2xl bg-white/25 backdrop-blur-sm flex items-center justify-center text-xl shadow-inner shrink-0">
+            🥕
+          </div>
+          <div class="truncate">
+            <div class="font-display text-base sm:text-lg font-bold leading-tight truncate">ЗЕНИ ТАП ТАП</div>
+            <div id="activeSkinBadge" class="text-[11px] font-bold text-amber-100 truncate">Скин: Классическая морковь</div>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-1.5 shrink-0">
+          <!-- Кнопка звука -->
+          <button id="soundToggleBtn" type="button" aria-label="Переключить звук" class="p-2.5 rounded-2xl bg-white/20 hover:bg-white/30 active:scale-95 transition text-base font-bold shadow-sm">
+            🔊
+          </button>
+          <!-- Кнопка сброса прогресса -->
+          <button id="resetProgressBtn" type="button" aria-label="Сбросить прогресс" title="Сбросить прогресс" class="p-2.5 rounded-2xl bg-white/20 hover:bg-rose-500/80 active:scale-95 transition text-sm font-bold shadow-sm">
+            ↺
+          </button>
+        </div>
+      </div>
+
+      <!-- Счётчик тапов и показатели силы -->
+      <div class="grid grid-cols-3 gap-2 text-center">
+        <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-2 border border-white/25">
+          <div class="text-[11px] font-bold text-amber-100 uppercase tracking-wider">Тапы</div>
+          <div id="hudTotalTaps" class="font-display text-lg sm:text-xl font-extrabold leading-tight">0</div>
+        </div>
+        <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-2 border border-white/25">
+          <div class="text-[11px] font-bold text-amber-100 uppercase tracking-wider">За тап</div>
+          <div id="hudTapPower" class="font-display text-lg sm:text-xl font-extrabold leading-tight">+1</div>
+        </div>
+        <div class="bg-white/20 backdrop-blur-sm rounded-2xl py-2 px-2 border border-white/25">
+          <div class="text-[11px] font-bold text-amber-100 uppercase tracking-wider">Авто/сек</div>
+          <div id="hudAutoTaps" class="font-display text-lg sm:text-xl font-extrabold leading-tight">0</div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Уведомление-тост вместо alert/confirm -->
+    <div id="toastBanner" class="mx-4 mt-3 hidden items-center justify-between gap-2 px-4 py-2.5 rounded-2xl bg-slate-900 text-white text-xs sm:text-sm font-bold shadow-lg z-30">
+      <span id="toastMessage"></span>
+      <button id="toastCloseBtn" type="button" class="text-amber-300 hover:text-white font-extrabold px-1">✕</button>
+    </div>
+
+    <!-- Модальное окно подтверждения сброса прогресса -->
+    <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+      <div class="w-full max-w-xs bg-white rounded-3xl p-5 shadow-2xl border-2 border-orange-200 text-center">
+        <div class="text-4xl mb-2">🥕⚠️</div>
+        <h3 class="font-display text-xl font-bold text-slate-800">Сбросить прогресс?</h3>
+        <p class="text-xs sm:text-sm text-slate-600 mt-1.5 font-semibold">
+          Все тапы, прокачки морковки и купленные скины будут обнулены.
+        </p>
+        <div class="mt-4 grid grid-cols-2 gap-2.5">
+          <button id="cancelResetBtn" type="button" class="py-2.5 px-3 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-extrabold text-sm transition">
+            Отмена
+          </button>
+          <button id="confirmResetBtn" type="button" class="py-2.5 px-3 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-extrabold text-sm shadow-md transition">
+            Сбросить
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Область экранов приложения -->
+    <main class="flex-1 overflow-y-auto px-4 py-4">
+
+      <!-- ЭКРАН 1: Рабочий стол (Главная игра с морковкой) -->
+      <section id="screen-desktop" class="space-y-4">
+        <!-- Виджет рабочего стола -->
+        <div class="rounded-3xl bg-gradient-to-b from-sky-100 via-amber-50 to-orange-100 border-2 border-white shadow-inner p-4 relative overflow-hidden">
+          <!-- Декоративные иконки рабочего стола -->
+          <div class="flex items-center justify-between text-xs font-extrabold text-slate-600 mb-2">
+            <span class="px-3 py-1 rounded-full bg-white/80 shadow-xs">📱 Рабочий стол Зени</span>
+            <span id="comboBadge" class="px-3 py-1 rounded-full bg-orange-500 text-white shadow-xs">Тапать надо морковку!</span>
+          </div>
+
+          <!-- Иконки быстрого запуска на рабочем столе -->
+          <div class="grid grid-cols-3 gap-2 mb-3">
+            <button data-nav="menu" type="button" class="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-white/80 hover:bg-white active:scale-95 transition shadow-xs border border-amber-200/70">
+              <span class="text-2xl">🥕</span>
+              <span class="text-[11px] font-extrabold text-slate-700 mt-1">Меню морковок</span>
+            </button>
+            <button data-nav="skins" type="button" class="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-white/80 hover:bg-white active:scale-95 transition shadow-xs border border-amber-200/70">
+              <span class="text-2xl">🎨</span>
+              <span class="text-[11px] font-extrabold text-slate-700 mt-1">Выбор скинов</span>
+            </button>
+            <button data-nav="table" type="button" class="flex flex-col items-center justify-center p-2.5 rounded-2xl bg-white/80 hover:bg-white active:scale-95 transition shadow-xs border border-amber-200/70">
+              <span class="text-2xl">📊</span>
+              <span class="text-[11px] font-extrabold text-slate-700 mt-1">Таблица тапов</span>
+            </button>
+          </div>
+
+          <!-- Главная интерактивная морковка по центру -->
+          <div class="py-3 flex flex-col items-center justify-center relative">
+            <button id="carrotTapButton" type="button" aria-label="Тапнуть морковку" class="group relative w-52 h-52 sm:w-56 sm:h-56 rounded-full flex items-center justify-center focus:outline-none cursor-pointer transition-transform duration-100 ease-out">
+              <!-- Светящийся ореол за морковкой -->
+              <div id="carrotAura" class="absolute inset-3 rounded-full bg-gradient-to-tr from-orange-400/35 via-amber-300/35 to-lime-300/30 blur-xl group-hover:scale-105 transition-transform duration-300"></div>
+
+              <!-- Контейнер SVG-морковки, меняющий стиль в зависимости от выбранного скина -->
+              <div id="carrotVisualWrapper" class="relative z-10 w-44 h-44 sm:w-48 sm:h-48 flex items-center justify-center transition-transform duration-100">
+                <!-- SVG вставляется динамически через JS -->
+              </div>
+            </button>
+
+            <p class="mt-2 text-xs sm:text-sm font-extrabold text-orange-800/85 bg-white/75 px-4 py-1 rounded-full shadow-2xs">
+              Нажимай на морковку, качай силу и открывай скины!
+            </p>
+          </div>
+        </div>
+
+        <!-- Быстрый выбор скина прямо под морковкой на рабочем столе -->
+        <div class="bg-white rounded-3xl p-3.5 border-2 border-amber-100 shadow-sm">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-slate-500">Быстрый выбор тапа</span>
+            <button data-nav="skins" type="button" class="text-xs font-extrabold text-orange-600 hover:underline">
+              Все скины →
+            </button>
+          </div>
+          <div id="quickSkinRow" class="flex gap-2 overflow-x-auto pb-1">
+            <!-- Кнопки купленных скинов рендерятся через JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ЭКРАН 2: Меню с морковками (Прокачка) -->
+      <section id="screen-menu" class="hidden space-y-3.5">
+        <div class="bg-gradient-to-r from-orange-100 to-amber-100 rounded-3xl p-4 border-2 border-orange-200/80 flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+              <span>🥕</span> Меню с морковками
+            </h2>
+            <p class="text-xs font-bold text-slate-600 mt-0.5">
+              Прокачивай морковку за тапы, чтобы получать больше очков!
+            </p>
+          </div>
+          <div class="text-right bg-white px-3 py-2 rounded-2xl shadow-2xs border border-orange-200">
+            <div class="text-[10px] font-extrabold text-slate-400 uppercase">Баланс</div>
+            <div id="menuBalanceText" class="font-display text-base font-extrabold text-orange-600">0</div>
+          </div>
+        </div>
+
+        <div id="upgradesList" class="space-y-3">
+          <!-- Карточки улучшений морковки рендерятся через JS -->
+        </div>
+      </section>
+
+      <!-- ЭКРАН 3: Магазин скинов за тап -->
+      <section id="screen-skins" class="hidden space-y-3.5">
+        <div class="bg-gradient-to-r from-fuchsia-100 via-amber-100 to-orange-100 rounded-3xl p-4 border-2 border-amber-200/80 flex items-center justify-between">
+          <div>
+            <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+              <span>🎨</span> Скины за тап
+            </h2>
+            <p class="text-xs font-bold text-slate-600 mt-0.5">
+              Покупай разные виды тапов и меняй облик морковки!
+            </p>
+          </div>
+          <div class="text-right bg-white px-3 py-2 rounded-2xl shadow-2xs border border-amber-200">
+            <div class="text-[10px] font-extrabold text-slate-400 uppercase">Тапов</div>
+            <div id="skinsBalanceText" class="font-display text-base font-extrabold text-orange-600">0</div>
+          </div>
+        </div>
+
+        <div id="skinsList" class="grid grid-cols-1 gap-3">
+          <!-- Карточки скинов рендерятся через JS -->
+        </div>
+      </section>
+
+      <!-- ЭКРАН 4: Таблица тапов (Статистика и звания) -->
+      <section id="screen-table" class="hidden space-y-3.5">
+        <div class="bg-gradient-to-r from-emerald-100 via-teal-100 to-amber-100 rounded-3xl p-4 border-2 border-emerald-200/80">
+          <h2 class="font-display text-xl font-bold text-slate-800 flex items-center gap-2">
+            <span>📊</span> Таблица тапов
+          </h2>
+          <p class="text-xs font-bold text-slate-600 mt-0.5">
+            Твои рекорды, этапы морковного роста и эффективность каждого тапа.
+          </p>
+        </div>
+
+        <!-- Ключевые показатели в таблице -->
+        <div class="bg-white rounded-3xl p-4 border-2 border-slate-100 shadow-xs space-y-2.5">
+          <div class="flex items-center justify-between text-sm font-extrabold border-b border-slate-100 pb-2">
+            <span class="text-slate-600">Всего тапов заработано</span>
+            <span id="statTotalTaps" class="font-display text-orange-600 text-base">0</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-extrabold border-b border-slate-100 pb-2">
+            <span class="text-slate-600">Всего нажатий пальцем</span>
+            <span id="statManualClicks" class="font-display text-slate-800 text-base">0</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-extrabold border-b border-slate-100 pb-2">
+            <span class="text-slate-600">Открыто скинов</span>
+            <span id="statSkinsCount" class="font-display text-fuchsia-600 text-base">1 / 5</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-extrabold">
+            <span class="text-slate-600">Текущий ранг</span>
+            <span id="statCurrentRank" class="font-display text-emerald-600 text-base">Новичок грядки</span>
+          </div>
+          <div class="flex items-center justify-between text-sm font-extrabold">
+            <span class="text-slate-600">Активировано кодов</span>
+            <span id="statCodesCount" class="font-display text-purple-600 text-base">0</span>
+          </div>
+        </div>
+
+        <!-- Таблица уровней/лиг по количеству тапов -->
+        <div class="bg-white rounded-3xl p-4 border-2 border-slate-100 shadow-xs">
+          <div class="text-xs font-extrabold uppercase tracking-wider text-slate-400 mb-3">
+            Турнирная таблица этапов тапов
+          </div>
+          <div id="leaderboardTableBody" class="space-y-2.5">
+            <!-- Строки таблицы рендерятся через JS -->
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- Нижняя навигационная панель -->
+    <nav class="px-3 py-2.5 bg-white/95 border-t-2 border-amber-100 grid grid-cols-4 gap-1.5 shadow-inner">
+      <button data-nav="desktop" type="button" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-xs font-extrabold transition bg-orange-500 text-white shadow-sm">
+        <span class="text-lg leading-none">🏠</span>
+        <span class="mt-1 truncate">Стол</span>
+      </button>
+      <button data-nav="menu" type="button" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-xs font-extrabold transition text-slate-600 hover:bg-orange-50">
+        <span class="text-lg leading-none">🥕</span>
+        <span class="mt-1 truncate">Меню</span>
+      </button>
+      <button data-nav="skins" type="button" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-xs font-extrabold transition text-slate-600 hover:bg-orange-50">
+        <span class="text-lg leading-none">🎨</span>
+        <span class="mt-1 truncate">Скины</span>
+      </button>
+      <button data-nav="table" type="button" class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-xs font-extrabold transition text-slate-600 hover:bg-orange-50">
+        <span class="text-lg leading-none">📊</span>
+        <span class="mt-1 truncate">Таблица</span>
+      </button>
+    </nav>
+  </div>
+
+  <script>
+    /**
+     * ЗЕНИ ТАП ТАП — Основная игровая логика и управление состоянием
+     * Все данные сохраняются в localStorage с безопасной обработкой ошибок.
+     */
+    (function () {
+      const STORAGE_KEY = 'zeni_tap_tap_save_v1';
+
+      // Справочник скинов морковки и видов тапов
+      const SKINS = [
+        {
+          id: 'classic',
+          name: 'Классическая морковь',
+          price: 0,
+          emoji: '🥕',
+          particle: '🥕',
+          badge: 'Базовый тап',
+          desc: 'Сочная оранжевая морковка с рабочего стола Зени.',
+          bodyStart: '#fb923c',
+          bodyEnd: '#ea580c',
+          leafColor: '#22c55e',
+          strokeColor: '#9a3412',
+          popupColor: '#ea580c'
+        },
+        {
+          id: 'golden',
+          name: 'Золотая морковь',
+          price: 150,
+          emoji: '👑',
+          particle: '✨',
+          badge: 'Сияющий тап',
+          desc: 'Сияет золотом и разбрасывает искры при каждом нажатии.',
+          bodyStart: '#fde047',
+          bodyEnd: '#eab308',
+          leafColor: '#10b981',
+          strokeColor: '#854d0e',
+          popupColor: '#ca8a04'
+        },
+        {
+          id: 'neon',
+          name: 'Неоновая морковь',
+          price: 500,
+          emoji: '⚡',
+          particle: '⚡',
+          badge: 'Кибер-тап',
+          desc: 'Яркий неоновый стиль для молниеносных серий тапов.',
+          bodyStart: '#f472b6',
+          bodyEnd: '#9333ea',
+          leafColor: '#22d3ee',
+          strokeColor: '#581c87',
+          popupColor: '#9333ea'
+        },
+        {
+          id: 'space',
+          name: 'Космо-морковь',
+          price: 1500,
+          emoji: '🚀',
+          particle: '🌟',
+          badge: 'Орбитальный тап',
+          desc: 'Морковка из далёкой галактики с звёздной пылью.',
+          bodyStart: '#38bdf8',
+          bodyEnd: '#2563eb',
+          leafColor: '#a3e635',
+          strokeColor: '#1e3a8a',
+          popupColor: '#2563eb'
+        },
+        {
+          id: 'rainbow',
+          name: 'Радужная Зени-морковь',
+          price: 4000,
+          emoji: '🌈',
+          particle: '💖',
+          badge: 'Легендарный тап',
+          desc: 'Максимальный стиль Зени Тап Тап — переливается всеми цветами!',
+          bodyStart: '#ff595e',
+          bodyEnd: '#1982c4',
+          leafColor: '#8ac926',
+          strokeColor: '#312e81',
+          popupColor: '#db2777'
+        }
+      ];
+
+      // Справочник улучшений в «Меню с морковками»
+      const UPGRADES = [
+        {
+          id: 'juicy_tap',
+          name: 'Сочный тап',
+          icon: '👆',
+          baseCost: 25,
+          costMultiplier: 1.55,
+          powerPerLevel: 1,
+          autoPerLevel: 0,
+          desc: 'Добавляет +1 к силе каждого тапа по морковке.'
+        },
+        {
+          id: 'super_carrot',
+          name: 'Хрустящая ботва',
+          icon: '🌿',
+          baseCost: 120,
+          costMultiplier: 1.65,
+          powerPerLevel: 4,
+          autoPerLevel: 0,
+          desc: 'Усиливает удар морковки на +4 за уровень.'
+        },
+        {
+          id: 'garden_helper',
+          name: 'Авто-морковка',
+          icon: '🤖',
+          baseCost: 200,
+          costMultiplier: 1.6,
+          powerPerLevel: 0,
+          autoPerLevel: 2,
+          desc: 'Автоматически приносит +2 тапа в секунду.'
+        },
+        {
+          id: 'mega_harvest',
+          name: 'Турбо-урожай Зени',
+          icon: '🔥',
+          baseCost: 850,
+          costMultiplier: 1.75,
+          powerPerLevel: 15,
+          autoPerLevel: 8,
+          desc: 'Мощный буст: +15 к тапу и +8 авто-тапов в секунду.'
+        }
+      ];
+
+      // Этапы таблицы тапов (ранги игрока)
+      const RANKS = [
+        { minTaps: 0, name: 'Новичок грядки', icon: '🌱' },
+        { minTaps: 100, name: 'Любитель моркови', icon: '🥕' },
+        { minTaps: 500, name: 'Мастер тапа', icon: '⚡' },
+        { minTaps: 1500, name: 'Золотой фермер', icon: '👑' },
+        { minTaps: 5000, name: 'Король Зени Тап Тап', icon: '🏆' }
+      ];
+
+      // Промокоды (включая NEW на +10 000 тапов)
+      const PROMO_CODES = {
+        NEW: {
+          rewardTaps: 10000,
+          label: 'Бонус новичка «NEW»'
+        }
+      };
+
+      // Начальное состояние игры
+      function getDefaultState() {
+        return {
+          taps: 0,
+          totalEarnedTaps: 0,
+          manualClicks: 0,
+          selectedSkinId: 'classic',
+          ownedSkins: ['classic'],
+          upgradeLevels: {
+            juicy_tap: 0,
+            super_carrot: 0,
+            garden_helper: 0,
+            mega_harvest: 0
+          },
+          redeemedCodes: [],
+          soundEnabled: true
+        };
+      }
+
+      let state = loadState();
+      let currentTab = 'desktop';
+      let toastTimer = null;
+      let audioCtx = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return getDefaultState();
+          const parsed = JSON.parse(raw);
+          const def = getDefaultState();
+          return {
+            taps: typeof parsed.taps === 'number' ? parsed.taps : def.taps,
+            totalEarnedTaps: typeof parsed.totalEarnedTaps === 'number' ? parsed.totalEarnedTaps : def.totalEarnedTaps,
+            manualClicks: typeof parsed.manualClicks === 'number' ? parsed.manualClicks : def.manualClicks,
+            selectedSkinId: SKINS.some(s => s.id === parsed.selectedSkinId) ? parsed.selectedSkinId : def.selectedSkinId,
+            ownedSkins: Array.isArray(parsed.ownedSkins) && parsed.ownedSkins.length > 0
+              ? Array.from(new Set(['classic', ...parsed.ownedSkins.filter(id => SKINS.some(s => s.id === id))]))
+              : def.ownedSkins,
+            upgradeLevels: {
+              ...def.upgradeLevels,
+              ...(parsed.upgradeLevels && typeof parsed.upgradeLevels === 'object' ? parsed.upgradeLevels : {})
+            },
+            redeemedCodes: Array.isArray(parsed.redeemedCodes)
+              ? Array.from(new Set(parsed.redeemedCodes.filter(c => typeof c === 'string').map(c => c.trim().toUpperCase())))
+              : def.redeemedCodes,
+            soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : def.soundEnabled
+          };
+        } catch (err) {
+          return getDefaultState();
+        }
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (err) {
+          // Игнорируем ошибки квоты хранилища в приватном режиме
+        }
+      }
+
+      // Звуковой синтезатор на Web Audio API (без внешних аудиофайлов)
+      function playTapSound(freqBase = 520) {
+        if (!state.soundEnabled) return;
+        try {
+          if (!audioCtx) {
+            const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContextClass) return;
+            audioCtx = new AudioContextClass();
+          }
+          if (audioCtx.state === 'suspended') {
+            audioCtx.resume();
+          }
+          const now = audioCtx.currentTime;
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+
+          osc.type = 'sine';
+          const jitter = 0.92 + Math.random() * 0.18;
+          osc.frequency.setValueAtTime(freqBase * jitter, now);
+          osc.frequency.exponentialRampToValueAtTime(freqBase * 1.45 * jitter, now + 0.08);
+
+          gain.gain.setValueAtTime(0.14, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+
+          osc.start(now);
+          osc.stop(now + 0.095);
+        } catch (err) {
+          // Безопасно игнорируем, если аудио заблокировано браузером
+        }
+      }
+
+      function playBuySound() {
+        playTapSound(680);
+        setTimeout(() => playTapSound(880), 80);
+      }
+
+      // Показ уведомления внутри интерфейса
+      function showToast(msg) {
+        const banner = document.getElementById('toastBanner');
+        const textEl = document.getElementById('toastMessage');
+        textEl.textContent = msg;
+        banner.classList.remove('hidden');
+        banner.classList.add('flex');
+
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          banner.classList.add('hidden');
+          banner.classList.remove('flex');
+        }, 2600);
+      }
+
+      // Расчёт текущей силы тапа и авто-тапов
+      function getTapPower() {
+        let power = 1;
+        for (const upg of UPGRADES) {
+          const lvl = state.upgradeLevels[upg.id] || 0;
+          power += lvl * upg.powerPerLevel;
+        }
+        return power;
+      }
+
+      function getAutoTapsPerSec() {
+        let auto = 0;
+        for (const upg of UPGRADES) {
+          const lvl = state.upgradeLevels[upg.id] || 0;
+          auto += lvl * upg.autoPerLevel;
+        }
+        return auto;
+      }
+
+      function getUpgradeCost(upg) {
+        const lvl = state.upgradeLevels[upg.id] || 0;
+        return Math.floor(upg.baseCost * Math.pow(upg.costMultiplier, lvl));
+      }
+
+      function getActiveSkin() {
+        return SKINS.find(s => s.id === state.selectedSkinId) || SKINS[0];
+      }
+
+      function getCurrentRank() {
+        let active = RANKS[0];
+        for (const r of RANKS) {
+          if (state.totalEarnedTaps >= r.minTaps) {
+            active = r;
+          }
+        }
+        return active;
+      }
+
+      function formatNumber(num) {
+        return Math.floor(num).toLocaleString('ru-RU');
+      }
+
+      // Генерация SVG-иллюстрации морковки под выбранный скин
+      function renderCarrotSVG(skin) {
+        const isRainbow = skin.id === 'rainbow';
+        const gradientDef = isRainbow
+          ? `<linearGradient id="carrotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+               <stop offset="0%" stop-color="#ff595e" />
+               <stop offset="33%" stop-color="#ffca3a" />
+               <stop offset="66%" stop-color="#8ac926" />
+               <stop offset="100%" stop-color="#1982c4" />
+             </linearGradient>`
+          : `<linearGradient id="carrotGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+               <stop offset="0%" stop-color="${skin.bodyStart}" />
+               <stop offset="100%" stop-color="${skin.bodyEnd}" />
+             </linearGradient>`;
+
+        return `
+          <svg viewBox="0 0 200 200" class="w-full h-full drop-shadow-xl" xmlns="http://www.w3.org/2000/svg">
+            <defs>${gradientDef}</defs>
+
+            <!-- Зелёная ботва морковки -->
+            <path d="M100 58 C82 26, 56 18, 46 32 C62 36, 76 44, 88 60 Z" fill="${skin.leafColor}" stroke="${skin.strokeColor}" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M100 58 C100 20, 114 10, 126 18 C118 30, 112 44, 108 60 Z" fill="${skin.leafColor}" stroke="${skin.strokeColor}" stroke-width="4" stroke-linejoin="round"/>
+            <path d="M104 58 C126 28, 152 24, 158 38 C140 42, 124 48, 112 62 Z" fill="${skin.leafColor}" stroke="${skin.strokeColor}" stroke-width="4" stroke-linejoin="round"/>
+
+            <!-- Тело морковки -->
+            <path d="M62 68 C62 52, 138 52, 138 68 C138 112, 114 166, 100 182 C86 166, 62 112, 62 68 Z"
+                  fill="url(#carrotGrad)" stroke="${skin.strokeColor}" stroke-width="5" stroke-linejoin="round"/>
+
+            <!-- Полоски на морковке -->
+            <path d="M76 92 Q90 98 102 90" fill="none" stroke="${skin.strokeColor}" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+            <path d="M106 116 Q118 122 126 114" fill="none" stroke="${skin.strokeColor}" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+            <path d="M82 138 Q94 143 103 136" fill="none" stroke="${skin.strokeColor}" stroke-width="3.5" stroke-linecap="round" opacity="0.45"/>
+
+            <!-- Милые глазки и улыбка Зени -->
+            <circle cx="86" cy="96" r="5.5" fill="#1e293b"/>
+            <circle cx="84.2" cy="94.2" r="2" fill="#ffffff"/>
+            <circle cx="114" cy="96" r="5.5" fill="#1e293b"/>
+            <circle cx="112.2" cy="94.2" r="2" fill="#ffffff"/>
+            <path d="M92 107 Q100 115 108 107" fill="none" stroke="#1e293b" stroke-width="3.5" stroke-linecap="round"/>
+
+            <!-- Блик на корпусе -->
+            <ellipse cx="77" cy="76" rx="6" ry="12" transform="rotate(-14 77 76)" fill="#ffffff" opacity="0.35"/>
+          </svg>
+        `;
+      }
+
+      // Визуальные эффекты при тапе: всплывающее +N и частицы
+      function spawnTapEffects(clientX, clientY, amount) {
+        const skin = getActiveSkin();
+
+        // Всплывающее число тапов
+        const popup = document.createElement('div');
+        popup.className = 'tap-popup text-xl sm:text-2xl';
+        popup.style.left = `${clientX}px`;
+        popup.style.top = `${clientY}px`;
+        popup.style.color = skin.popupColor;
+        popup.textContent = `+${formatNumber(amount)}`;
+        document.body.appendChild(popup);
+        setTimeout(() => popup.remove(), 900);
+
+        // Частицы вокруг точки тапа
+        const particleCount = 5;
+        for (let i = 0; i < particleCount; i++) {
+          const angle = (Math.PI * 2 * i) / particleCount + (Math.random() - 0.5) * 0.5;
+          const dist = 42 + Math.random() * 38;
+          const dx = `${Math.cos(angle) * dist}px`;
+          const dy = `${Math.sin(angle) * dist}px`;
+          const rot = `${(Math.random() - 0.5) * 140}deg`;
+
+          const p = document.createElement('div');
+          p.className = 'tap-particle text-base sm:text-lg';
+          p.style.left = `${clientX}px`;
+          p.style.top = `${clientY}px`;
+          p.style.setProperty('--dx', dx);
+          p.style.setProperty('--dy', dy);
+          p.style.setProperty('--rot', rot);
+          p.textContent = skin.particle;
+          document.body.appendChild(p);
+          setTimeout(() => p.remove(), 750);
+        }
+      }
+
+      // Обработка нажатия на главную морковку
+      function handleCarrotTap(e) {
+        const power = getTapPower();
+        state.taps += power;
+        state.totalEarnedTaps += power;
+        state.manualClicks += 1;
+
+        const wrapper = document.getElementById('carrotVisualWrapper');
+        wrapper.style.transform = 'scale(0.9, 1.07)';
+        setTimeout(() => {
+          wrapper.style.transform = 'scale(1.04, 0.96)';
+          setTimeout(() => {
+            wrapper.style.transform = 'scale(1, 1)';
+          }, 70);
+        }, 70);
+
+        let x = window.innerWidth / 2;
+        let y = window.innerHeight / 2;
+        if (e && typeof e.clientX === 'number' && typeof e.clientY === 'number' && (e.clientX !== 0 || e.clientY !== 0)) {
+          x = e.clientX;
+          y = e.clientY;
+        } else {
+          const rect = document.getElementById('carrotTapButton').getBoundingClientRect();
+          x = rect.left + rect.width / 2 + (Math.random() - 0.5) * 40;
+          y = rect.top + rect.height / 2 + (Math.random() - 0.5) * 30;
+        }
+
+        spawnTapEffects(x, y, power);
+        playTapSound(480 + Math.min(power * 8, 260));
+        updateHUD();
+        saveState();
+      }
+
+      // Обновление верхнего HUD и активного скина
+      function updateHUD() {
+        const skin = getActiveSkin();
+        const power = getTapPower();
+        const auto = getAutoTapsPerSec();
+
+        document.getElementById('hudTotalTaps').textContent = formatNumber(state.taps);
+        document.getElementById('hudTapPower').textContent = `+${formatNumber(power)}`;
+        document.getElementById('hudAutoTaps').textContent = formatNumber(auto);
+        document.getElementById('activeSkinBadge').textContent = `Скин: ${skin.name}`;
+        document.getElementById('soundToggleBtn').textContent = state.soundEnabled ? '🔊' : '🔇';
+
+        const menuBal = document.getElementById('menuBalanceText');
+        const skinsBal = document.getElementById('skinsBalanceText');
+        if (menuBal) menuBal.textContent = formatNumber(state.taps);
+        if (skinsBal) skinsBal.textContent = formatNumber(state.taps);
+
+        document.getElementById('carrotVisualWrapper').innerHTML = renderCarrotSVG(skin);
+      }
+
+      // Рендер быстрого выбора скинов на рабочем столе
+      function renderQuickSkins() {
+        const row = document.getElementById('quickSkinRow');
+        row.innerHTML = '';
+
+        for (const skinId of state.ownedSkins) {
+          const skin = SKINS.find(s => s.id === skinId);
+          if (!skin) continue;
+          const isSelected = state.selectedSkinId === skin.id;
+
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.className = `shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-2xl text-xs font-extrabold border-2 transition active:scale-95 ${
+            isSelected
+              ? 'bg-orange-500 text-white border-orange-600 shadow-xs'
+              : 'bg-amber-50 text-slate-700 border-amber-200 hover:bg-amber-100'
+          }`;
+          btn.innerHTML = `<span>${skin.emoji}</span><span>${skin.name.split(' ')[0]}</span>`;
+          btn.addEventListener('click', () => {
+            state.selectedSkinId = skin.id;
+            playTapSound(600);
+            saveState();
+            renderAll();
+            showToast(`Выбран скин: ${skin.name}`);
+          });
+          row.appendChild(btn);
+        }
+      }
+
+      // Рендер экрана «Меню с морковками»
+      function renderUpgrades() {
+        const list = document.getElementById('upgradesList');
+        list.innerHTML = '';
+
+        for (const upg of UPGRADES) {
+          const lvl = state.upgradeLevels[upg.id] || 0;
+          const cost = getUpgradeCost(upg);
+          const canAfford = state.taps >= cost;
+
+          const card = document.createElement('div');
+          card.className = 'bg-white rounded-3xl p-4 border-2 border-amber-100 shadow-xs flex items-center justify-between gap-3';
+          card.innerHTML = `
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl bg-orange-100 border border-orange-200 flex items-center justify-center text-2xl shrink-0">
+                ${upg.icon}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-display text-base font-bold text-slate-800">${upg.name}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-extrabold">Ур. ${lvl}</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-500 mt-0.5">${upg.desc}</p>
+              </div>
+            </div>
+            <button type="button" ${!canAfford ? 'disabled' : ''} class="upg-buy-btn shrink-0 px-3.5 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm transition active:scale-95 ${
+              canAfford
+                ? 'bg-gradient-to-r from-orange-500 to-amber-500 hover:from-orange-600 hover:to-amber-600 text-white shadow-md cursor-pointer'
+                : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+            }">
+              <div>Качать</div>
+              <div class="text-[11px] font-bold opacity-95">🥕 ${formatNumber(cost)}</div>
+            </button>
+          `;
+
+          const buyBtn = card.querySelector('.upg-buy-btn');
+          buyBtn.addEventListener('click', () => {
+            if (state.taps < cost) return;
+            state.taps -= cost;
+            state.upgradeLevels[upg.id] = lvl + 1;
+            playBuySound();
+            saveState();
+            renderAll();
+            showToast(`${upg.name} прокачан до ур. ${lvl + 1}!`);
+          });
+
+          list.appendChild(card);
+        }
+      }
+
+      // Рендер экрана «Скины за тап»
+      function renderSkinsShop() {
+        const list = document.getElementById('skinsList');
+        list.innerHTML = '';
+
+        for (const skin of SKINS) {
+          const owned = state.ownedSkins.includes(skin.id);
+          const equipped = state.selectedSkinId === skin.id;
+          const canAfford = state.taps >= skin.price;
+
+          const card = document.createElement('div');
+          card.className = `rounded-3xl p-4 border-2 transition flex items-center justify-between gap-3 ${
+            equipped
+              ? 'bg-orange-50/90 border-orange-400 shadow-sm'
+              : 'bg-white border-amber-100 shadow-xs'
+          }`;
+
+          let actionHtml = '';
+          if (equipped) {
+            actionHtml = `
+              <span class="px-3.5 py-2 rounded-2xl bg-emerald-500 text-white font-extrabold text-xs shadow-2xs inline-block">
+                ✓ Выбран
+              </span>
+            `;
+          } else if (owned) {
+            actionHtml = `
+              <button type="button" class="skin-equip-btn px-3.5 py-2.5 rounded-2xl bg-sky-500 hover:bg-sky-600 text-white font-extrabold text-xs sm:text-sm shadow-sm active:scale-95 transition cursor-pointer">
+                Надеть
+              </button>
+            `;
+          } else {
+            actionHtml = `
+              <button type="button" ${!canAfford ? 'disabled' : ''} class="skin-buy-btn px-3.5 py-2.5 rounded-2xl font-extrabold text-xs sm:text-sm transition active:scale-95 ${
+                canAfford
+                  ? 'bg-gradient-to-r from-fuchsia-500 to-orange-500 hover:from-fuchsia-600 hover:to-orange-600 text-white shadow-md cursor-pointer'
+                  : 'bg-slate-100 text-slate-400 cursor-not-allowed'
+              }">
+                <div>Купить</div>
+                <div class="text-[11px] font-bold">🥕 ${formatNumber(skin.price)}</div>
+              </button>
+            `;
+          }
+
+          card.innerHTML = `
+            <div class="flex items-start gap-3 min-w-0">
+              <div class="w-12 h-12 rounded-2xl flex items-center justify-center text-2xl shrink-0 border-2" style="background: linear-gradient(135deg, ${skin.bodyStart}33, ${skin.bodyEnd}44); border-color: ${skin.bodyEnd}66;">
+                ${skin.emoji}
+              </div>
+              <div class="min-w-0">
+                <div class="flex items-center gap-2 flex-wrap">
+                  <h3 class="font-display text-base font-bold text-slate-800">${skin.name}</h3>
+                  <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[10px] font-extrabold">${skin.badge}</span>
+                </div>
+                <p class="text-xs font-semibold text-slate-500 mt-0.5">${skin.desc}</p>
+              </div>
+            </div>
+            <div class="shrink-0">${actionHtml}</div>
+          `;
+
+          const equipBtn = card.querySelector('.skin-equip-btn');
+          if (equipBtn) {
+            equipBtn.addEventListener('click', () => {
+              state.selectedSkinId = skin.id;
+              playTapSound(640);
+              saveState();
+              renderAll();
+              showToast(`Надет скин: ${skin.name}`);
+            });
+          }
+
+          const buyBtn = card.querySelector('.skin-buy-btn');
+          if (buyBtn) {
+            buyBtn.addEventListener('click', () => {
+              if (state.taps < skin.price || owned) return;
+              state.taps -= skin.price;
+              state.ownedSkins.push(skin.id);
+              state.selectedSkinId = skin.id;
+              playBuySound();
+              saveState();
+              renderAll();
+              showToast(`Куплен и надет скин «${skin.name}»!`);
+            });
+          }
+
+          list.appendChild(card);
+        }
+      }
+
+      // Рендер экрана «Таблица тапов»
+      function renderTapTable() {
+        const rank = getCurrentRank();
+        document.getElementById('statTotalTaps').textContent = formatNumber(state.totalEarnedTaps);
+        document.getElementById('statManualClicks').textContent = formatNumber(state.manualClicks);
+        document.getElementById('statSkinsCount').textContent = `${state.ownedSkins.length} / ${SKINS.length}`;
+        document.getElementById('statCurrentRank').textContent = `${rank.icon} ${rank.name}`;
+        const codesStatEl = document.getElementById('statCodesCount');
+        if (codesStatEl) codesStatEl.textContent = formatNumber(state.redeemedCodes.length);
+
+        const tbody = document.getElementById('leaderboardTableBody');
+        tbody.innerHTML = '';
+
+        RANKS.forEach((item, idx) => {
+          const unlocked = state.totalEarnedTaps >= item.minTaps;
+          const nextRank = RANKS[idx + 1];
+          let progressPct = 100;
+          if (nextRank) {
+            const span = Math.max(1, nextRank.minTaps - item.minTaps);
+            const cur = Math.max(0, Math.min(span, state.totalEarnedTaps - item.minTaps));
+            progressPct = Math.round((cur / span) * 100);
+          } else {
+            progressPct = unlocked ? 100 : 0;
+          }
+
+          const row = document.createElement('div');
+          row.className = `p-3 rounded-2xl border ${
+            unlocked ? 'bg-amber-50/70 border-amber-200' : 'bg-slate-50 border-slate-100 opacity-80'
+          }`;
+          row.innerHTML = `
+            <div class="flex items-center justify-between text-xs sm:text-sm font-extrabold">
+              <div class="flex items-center gap-2">
+                <span class="text-slate-400">#${idx + 1}</span>
+                <span>${item.icon}</span>
+                <span class="text-slate-800">${item.name}</span>
+              </div>
+              <span class="${unlocked ? 'text-emerald-600' : 'text-slate-500'}">
+                ${formatNumber(item.minTaps)} тапов
+              </span>
+            </div>
+            <div class="mt-2 w-full h-2 bg-slate-200 rounded-full overflow-hidden">
+              <div class="h-full rounded-full ${unlocked ? 'bg-gradient-to-r from-orange-400 to-emerald-500' : 'bg-slate-300'}" style="width: ${progressPct}%"></div>
+            </div>
+          `;
+          tbody.appendChild(row);
+        });
+      }
+
+      // Переключение экранов
+      function switchTab(tabName) {
+        currentTab = tabName;
+        const screens = ['desktop', 'menu', 'skins', 'table'];
+        for (const s of screens) {
+          const el = document.getElementById(`screen-${s}`);
+          if (el) {
+            el.classList.toggle('hidden', s !== tabName);
+          }
+        }
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const active = btn.getAttribute('data-nav') === tabName;
+          btn.className = `nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-2xl text-xs font-extrabold transition ${
+            active
+              ? 'bg-orange-500 text-white shadow-sm'
+              : 'text-slate-600 hover:bg-orange-50'
+          }`;
+        });
+
+        renderAll();
+      }
+
+      function renderAll() {
+        updateHUD();
+        renderQuickSkins();
+        renderUpgrades();
+        renderSkinsShop();
+        renderTapTable();
+        renderRedeemedCodes();
+      }
+
+      // Отрисовка списка уже активированных кодов внутри модального окна
+      function renderRedeemedCodes() {
+        const listEl = document.getElementById('redeemedCodesList');
+        if (!listEl) return;
+        if (!state.redeemedCodes.length) {
+          listEl.innerHTML = '<span class="text-xs font-semibold text-slate-400">Пока коды не активированы</span>';
+          return;
+        }
+        listEl.innerHTML = state.redeemedCodes
+          .map(code => `<span class="px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold border border-emerald-200">✓ ${code}</span>`)
+          .join('');
+      }
+
+      // Показ статуса внутри окна промокодов
+      function setCodeStatus(msg, isSuccess) {
+        const statusEl = document.getElementById('codeStatusMessage');
+        statusEl.textContent = msg;
+        statusEl.className = `mt-3 text-xs font-extrabold rounded-2xl px-3 py-2 ${
+          isSuccess
+            ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+            : 'bg-rose-100 text-rose-700 border border-rose-200'
+        }`;
+        statusEl.classList.remove('hidden');
+      }
+
+      // Обработка активации промокода
+      function handlePromoCodeSubmit(e) {
+        e.preventDefault();
+        const input = document.getElementById('promoCodeInput');
+        const normalized = (input.value || '').trim().toUpperCase();
+
+        if (!normalized) {
+          setCodeStatus('Введите промокод, например NEW.', false);
+          return;
+        }
+
+        const promo = PROMO_CODES[normalized];
+        if (!promo) {
+          setCodeStatus(`Код «${normalized}» не найден. Попробуй код NEW!`, false);
+          playTapSound(260);
+          return;
+        }
+
+        if (state.redeemedCodes.includes(normalized)) {
+          setCodeStatus(`Код «${normalized}» уже использован! Повторная активация недоступна.`, false);
+          playTapSound(300);
+          return;
+        }
+
+        state.taps += promo.rewardTaps;
+        state.totalEarnedTaps += promo.rewardTaps;
+        state.redeemedCodes.push(normalized);
+        input.value = '';
+
+        playBuySound();
+        saveState();
+        renderAll();
+        setCodeStatus(`Код «${normalized}» активирован! +${formatNumber(promo.rewardTaps)} тапов начислено!`, true);
+        showToast(`+${formatNumber(promo.rewardTaps)} тапов по коду ${normalized}!`);
+      }
+
+      // Автоматический доход от прокачанных авто-морковок каждую секунду
+      setInterval(() => {
+        const auto = getAutoTapsPerSec();
+        if (auto > 0) {
+          state.taps += auto;
+          state.totalEarnedTaps += auto;
+          updateHUD();
+          if (currentTab === 'table') renderTapTable();
+          saveState();
+        }
+      }, 1000);
+
+      // Анимация экрана загрузки при запуске
+      function runLoadingScreen() {
+        const bar = document.getElementById('loadingBar');
+        const percentText = document.getElementById('loadingPercentText');
+        const statusText = document.getElementById('loadingStatusText');
+        const loadingScreen = document.getElementById('loadingScreen');
+        const appShell = document.getElementById('appShell');
+
+        const steps = [
+          { pct: 22, label: 'Собираем морковки...' },
+          { pct: 48, label: 'Настраиваем рабочий стол...' },
+          { pct: 76, label: 'Заряжаем скины Зени...' },
+          { pct: 100, label: 'Тапать надо морковку!' }
+        ];
+
+        let idx = 0;
+        const timer = setInterval(() => {
+          if (idx < steps.length) {
+            const st = steps[idx];
+            bar.style.width = `${st.pct}%`;
+            percentText.textContent = `${st.pct}%`;
+            statusText.textContent = st.label;
+            idx++;
+          } else {
+            clearInterval(timer);
+            setTimeout(() => {
+              loadingScreen.style.opacity = '0';
+              appShell.style.opacity = '1';
+              setTimeout(() => {
+                loadingScreen.classList.add('hidden');
+              }, 450);
+            }, 220);
+          }
+        }, 240);
+      }
+
+      // Привязка обработчиков событий
+      document.getElementById('carrotTapButton').addEventListener('click', handleCarrotTap);
+
+      document.querySelectorAll('[data-nav]').forEach(el => {
+        el.addEventListener('click', () => {
+          const target = el.getAttribute('data-nav');
+          if (target) {
+            playTapSound(540);
+            switchTab(target);
+          }
+        });
+      });
+
+      document.getElementById('soundToggleBtn').addEventListener('click', () => {
+        state.soundEnabled = !state.soundEnabled;
+        saveState();
+        updateHUD();
+        if (state.soundEnabled) playTapSound(620);
+      });
+
+      document.getElementById('toastCloseBtn').addEventListener('click', () => {
+        document.getElementById('toastBanner').classList.add('hidden');
+        document.getElementById('toastBanner').classList.remove('flex');
+      });
+
+      const confirmModal = document.getElementById('confirmModal');
+      document.getElementById('resetProgressBtn').addEventListener('click', () => {
+        confirmModal.classList.remove('hidden');
+        confirmModal.classList.add('flex');
+      });
+
+      document.getElementById('cancelResetBtn').addEventListener('click', () => {
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+      });
+
+      document.getElementById('confirmResetBtn').addEventListener('click', () => {
+        state = getDefaultState();
+        saveState();
+        confirmModal.classList.add('hidden');
+        confirmModal.classList.remove('flex');
+        const statusEl = document.getElementById('codeStatusMessage');
+        if (statusEl) statusEl.classList.add('hidden');
+        switchTab('desktop');
+        showToast('Прогресс сброшен. Тапать надо морковку!');
+      });
+
+      // Управление боковой кнопкой «codes» и окном промокодов
+      const codesModal = document.getElementById('codesModal');
+      document.getElementById('sideCodesBtn').addEventListener('click', () => {
+        playTapSound(580);
+        renderRedeemedCodes();
+        codesModal.classList.remove('hidden');
+        codesModal.classList.add('flex');
+        setTimeout(() => document.getElementById('promoCodeInput').focus(), 60);
+      });
+
+      document.getElementById('closeCodesBtn').addEventListener('click', () => {
+        codesModal.classList.add('hidden');
+        codesModal.classList.remove('flex');
+      });
+
+      codesModal.addEventListener('click', (e) => {
+        if (e.target === codesModal) {
+          codesModal.classList.add('hidden');
+          codesModal.classList.remove('flex');
+        }
+      });
+
+      document.getElementById('codeForm').addEventListener('submit', handlePromoCodeSubmit);
+
+      // Инициализация приложения
+      renderAll();
+      runLoadingScreen();
+    })();
+  </script>
+</body>
+</html>
